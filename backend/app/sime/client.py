@@ -17,6 +17,7 @@ from .models import (
     SimeLesson,
     SimeStudentData,
     SimeSubjectGrades,
+    calculate_general_average,
 )
 from .parser import (
     parse_calendar_events,
@@ -164,9 +165,8 @@ class SimeClient:
                 except Exception as err:
                     _LOGGER.warning("Failed to fetch %s grades report: %s", sem_name, err)
 
-        # Calculate general average
-        averages = [s.average for s in subjects.values() if s.average is not None]
-        general_avg = round(sum(averages) / len(averages), 2) if averages else None
+        # Calculate general average (excluding non-attestation subjects)
+        general_avg = calculate_general_average(subjects)
 
         # Fetch timetable (FullCalendar)
         timetable: list[SimeLesson] = []

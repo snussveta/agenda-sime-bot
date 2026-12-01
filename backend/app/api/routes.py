@@ -8,13 +8,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from backend.app.database import decrypt_password, get_user, update_cached_data
 from backend.app.sime import SimeAccountRole, SimeClient
+from backend.app.sime.models import calculate_general_average
 from .auth import get_current_telegram_user
 
 _LOGGER = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["MiniApp"])
 
 
-CURRENT_CACHE_VERSION = 2
+CURRENT_CACHE_VERSION = 3
 
 
 async def get_user_data(telegram_id: int, force_refresh: bool = False) -> Dict[str, Any]:
@@ -49,7 +50,10 @@ async def get_user_data(telegram_id: int, force_refresh: bool = False) -> Dict[s
     except Exception as e:
         _LOGGER.error("Failed to sync data for user %d: %s", telegram_id, e)
         if cached_json:
-            return json.loads(cached_json)
+            fallback_data = json.loads(cached_json)
+            if "subjects" in fallback_data:
+                fallback_data["general_average"] = calculate_general_average(fallback_data["subjects"])
+            return fallback_data
         raise HTTPException(status_code=502, detail=f"Failed to fetch data from agenda.sime.md: {e}")
     finally:
         await client.close()

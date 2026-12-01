@@ -15,6 +15,7 @@ from backend.app.database import (
     update_cached_data,
 )
 from backend.app.sime import SimeAccountRole, SimeClient
+from backend.app.sime.models import calculate_general_average
 from backend.app.bot.keyboards import get_main_menu_keyboard, get_role_keyboard
 
 _LOGGER = logging.getLogger(__name__)
@@ -29,7 +30,10 @@ async def get_or_refresh_data(telegram_id: int, force: bool = False):
     cached_json = user.get("cached_data")
     if cached_json and not force:
         try:
-            return json.loads(cached_json)
+            cached = json.loads(cached_json)
+            if "subjects" in cached:
+                cached["general_average"] = calculate_general_average(cached["subjects"])
+            return cached
         except Exception:
             pass
 

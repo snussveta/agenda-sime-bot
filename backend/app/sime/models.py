@@ -5,6 +5,36 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional
+import unicodedata
+
+EXCLUDED_GENERAL_AVERAGE_SUBJECTS = (
+    "educatie pentru societate",
+    "dezvoltare personala",
+)
+
+
+def _normalize_subject_name(name: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", name or "")
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return " ".join(stripped.lower().split())
+
+
+def is_subject_included_in_gpa(subject_name: str) -> bool:
+    """Return False for non-attestation subjects excluded from the general average."""
+    normalized = _normalize_subject_name(subject_name)
+    return not any(excl in normalized for excl in EXCLUDED_GENERAL_AVERAGE_SUBJECTS)
+
+
+def calculate_general_average(subjects: Dict[str, Any]) -> Optional[float]:
+    """Calculate the general average across attestation subjects only."""
+    averages: List[float] = []
+    for subj_name, subj_data in subjects.items():
+        if not is_subject_included_in_gpa(subj_name):
+            continue
+        avg = subj_data.get("average") if isinstance(subj_data, dict) else getattr(subj_data, "average", None)
+        if avg is not None:
+            averages.append(float(avg))
+    return round(sum(averages) / len(averages), 2) if averages else None
 
 class SimeAccountRole(str, Enum):
     """Account role on agenda.sime.md."""

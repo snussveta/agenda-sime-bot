@@ -2,6 +2,22 @@ import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { triggerHaptic } from '../api';
 
+const NON_ATTESTATION_SUBJECTS = [
+  'educatie pentru societate',
+  'dezvoltare personala',
+];
+
+function isNonAttestationSubject(name) {
+  if (!name) return false;
+  const normalized = name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+  return NON_ATTESTATION_SUBJECTS.some((s) => normalized.includes(s));
+}
+
 export default function GradesTab({ gradesData, recentGrades }) {
   const [expandedSubject, setExpandedSubject] = useState(null);
 
@@ -74,6 +90,7 @@ export default function GradesTab({ gradesData, recentGrades }) {
           subjectList.map(([name, data]) => {
             const isExpanded = expandedSubject === name;
             const grades = data.grades || [];
+            const isNonAttestation = isNonAttestationSubject(name);
             return (
               <div
                 key={name}
@@ -84,9 +101,16 @@ export default function GradesTab({ gradesData, recentGrades }) {
                   className="p-4 flex items-center justify-between cursor-pointer active:bg-slate-50 dark:active:bg-zinc-800/50"
                 >
                   <div className="space-y-1 pr-2">
-                    <h3 className="font-medium text-sm text-slate-900 dark:text-zinc-100">
-                      {name}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="font-medium text-sm text-slate-900 dark:text-zinc-100">
+                        {name}
+                      </h3>
+                      {isNonAttestation && (
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400">
+                          Не в ср. балл
+                        </span>
+                      )}
+                    </div>
                     <div className="flex flex-wrap gap-1 items-center">
                       {grades.length > 0 ? (
                         grades.slice(0, 7).map((g, i) => (
